@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>项目经费测算</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:4vw 16px;max-width:980px;background:#eff4f5;color:#163448;font:15px/1.65 system-ui;font-variant-numeric:tabular-nums}h1,h2,p{margin:0 0 12px}h1{font-size:28px}h2{font-size:18px}button{float:right;border:1px solid #cbdadd;background:white;color:inherit;padding:8px 12px;border-radius:9px;cursor:pointer;margin:4px}section,header{background:white;border-radius:18px;padding:24px;margin:15px 0}main,form{display:grid;grid-template-columns:1fr 1fr;gap:16px}main section{margin:0}input{display:block;width:100%;margin-top:5px;border:1px solid #bad0d4;padding:10px;font:600 19px system-ui;color:inherit;border-radius:8px}header{background:#103748;color:white}strong{display:block;font-size:clamp(28px,6vw,42px);color:#89efd1}small,p{color:#54717c;font-size:13px}article{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #edf1f2}b{white-space:nowrap}article:last-child{color:#00765c;border:none;font-weight:bold}aside{height:12px;border-radius:8px;background:linear-gradient(to right,#099579 80%,#eab15d 80% 90%,#8392be 90%);margin:18px 0}select{font:inherit;max-width:100%;padding:6px;border-radius:6px;background:white;color:inherit} @media(max-width:700px){main,form{grid-template-columns:1fr}section,header{padding:16px}button{padding:6px}h1{font-size:22px}}@media print{button{display:none}header,strong{color:black}body{padding:0}section,header{padding:10px}}
+</style>
+<button onclick="print()">打印</button><button onclick="document.forms[0].reset();render()">重置</button><h1>项目经费测算</h1>
+<section><form onsubmit="return false" oninput="render()">
+<label>到账金额（元）<input type="number" value="0"></label>
+<label>外协费用（元）<input type="number" value="0"></label>
+<label>其他支出（不含外协和成果转化）<input type="number" value="0"></label>
+<label>财务核定结余（选填，留空自动计算）<input type="number" placeholder="已扣完各项支出的结余"></label>
+</form></section>
+<header>项目组可提合计（元）<strong id="sum"></strong><div id="note"></div></header>
+<main><section><h2>收入与扣款 · 元</h2><div id="left"></div></section>
+<section><h2>成果转化与结余 · 元</h2><div id="right"></div><aside></aside><p>结余按 80% / 10% / 10% 分配。各项四舍五入到分，尾差计入另外分配。</p></section></main>
+<section><h2>计算口径</h2>收入数 = 到账金额 ÷ 1.06<br>加到财务系统指标数 = 收入数 − 管理费 − 中心基金 − 城建税<br>成果转化 =（收入数 − 外协费用）× 18%<br>自动结余 = 加到财务系统指标数 − 外协费用 − 成果转化 − 其他支出<br><small>填写财务核定结余后，直接按该金额分配，不再重复扣费。收入阶段的 3% 中心基金与结余阶段的 10% 分开计算。</small></section>
+<script>
+const inputs=[...document.querySelectorAll('input')], el=id=>document.getElementById(id)
+inputs.forEach(i=>{i.min=0;i.step='0.01';i.max=99999999999})
+const fmt=n=>(n/100).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})
+function render(){
+const [a,w,c,k]=inputs.map(i=>Math.round(Number(i.value)*100)),manual=inputs[3].value!=='',r=Math.round,I=r(a*100/106),m=r(I*20/100),f=r(I*3/100),t=r(I/100),d=I-m-f-t,h=r((I-w)*18/100),auto=d-w-c-h,s=manual?k:auto,g=r(s*80/100),j=r(s/10)
+const rows=arr=>arr.map(([name,v])=>'<article>'+name+'<b>'+fmt(v)+'</b></article>').join('')
+el('sum').textContent='—';el('left').innerHTML=el('right').innerHTML=''
+if(inputs.some((i,n)=>!i.validity.valid||(n<3&&!i.value))||w>I){el('note').textContent='请输入非负金额，最多两位小数。外协费用不能超过收入数。';return}
+el('left').innerHTML=rows([['税额',a-I],['收入数',I],['管理费 20%',m],['中心基金 3%',f],['城建税 1%',t],['扣款合计',m+f+t],['加到财务系统指标数',d]])
+el('right').innerHTML=rows([['计扣数',I-w],['成果转化 18%',h],[manual?'财务核定结余':'自动结余',s]])
+if(s<0){el('note').textContent='支出超出加到财务系统指标数 '+fmt(-s)+' 元，无法分配结余。';return}
+el('right').innerHTML+=rows([['中心基金 10%',j],['另外分配 10%',s-g-j],['项目组结余份额 80%',g]])
+el('sum').textContent=fmt(h+g)
+el('note').textContent='成果转化 '+fmt(h)+' ＋ 项目组结余份额 '+fmt(g)+(manual?'（按核定结余计算，自动结余为 '+fmt(auto)+' 元）':'')
+}
+render()
+</script></html>
